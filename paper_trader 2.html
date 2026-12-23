@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paper Trader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#edf2e8; --sheet:#fbfcf7; --ink:#1b2a41; --muted:#55657a;
+  --grid:#d9e2d3; --gridm:#bfccb8; --up:#12805c; --down:#c2255c;
+  --hl:#ffe45e; --hlsoft:#fff3b0; --focus:#2a6cf0;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; color:var(--ink); background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  font:16px/1.45 'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+#app{max-width:520px; margin:0 auto; padding:16px 16px 56px; padding-top:max(16px,env(safe-area-inset-top))}
+h1,h2,h3,.disp{font-family:'Bricolage Grotesque','Instrument Sans',system-ui,sans-serif; letter-spacing:-.01em; margin:0; line-height:1.1}
+h1{font-size:1.9rem; font-weight:800}
+h2{font-size:1.5rem; font-weight:800}
+h3{font-size:1.1rem; font-weight:600}
+p{margin:0 0 .6em}
+.muted{color:var(--muted)}
+.small{font-size:.875rem}
+.up{color:var(--up)} .down{color:var(--down)}
+.row{display:flex; gap:10px; align-items:center}
+.between{justify-content:space-between}
+.stack>*+*{margin-top:14px}
+.sheet{background:var(--sheet); border:2px solid var(--ink); border-radius:6px; padding:16px}
+hr{border:0; border-top:2px solid var(--ink); margin:22px 0 18px}
+
+.btn{font:inherit; font-weight:600; color:var(--ink); background:var(--sheet); border:2px solid var(--ink); border-radius:4px; padding:12px 16px; min-height:48px; cursor:pointer; touch-action:manipulation}
+.btn.block{display:block; width:100%}
+.btn.primary{background:var(--ink); color:var(--sheet); box-shadow:3px 3px 0 var(--hl)}
+.btn.primary:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--hl)}
+.btn.buy{background:var(--ink); color:#fff}
+.btn.sell{background:var(--hl)}
+.btn:disabled{opacity:.4; cursor:not-allowed}
+.btn:focus-visible,.chip:focus-visible,.seg button:focus-visible,input:focus-visible,.link:focus-visible,.dayrow:focus-visible{outline:3px solid var(--focus); outline-offset:2px}
+.link{font:inherit; background:none; border:0; padding:0; color:var(--ink); text-decoration:underline; cursor:pointer}
+.chip{font:inherit; font-weight:600; font-size:.9rem; background:var(--sheet); color:var(--ink); border:2px solid var(--ink); border-radius:3px; padding:6px 10px; min-height:40px; cursor:pointer; touch-action:manipulation}
+.chip.on{background:var(--ink); color:var(--sheet)}
+.seg{display:flex; border:2px solid var(--ink); border-radius:4px; overflow:hidden}
+.seg button{flex:1; font:inherit; font-weight:600; padding:10px 8px; min-height:44px; border:0; background:var(--sheet); color:var(--ink); cursor:pointer}
+.seg button+button{border-left:2px solid var(--ink)}
+.seg button.on{background:var(--ink); color:var(--sheet)}
+.tag{display:inline-block; background:var(--hl); border:1.5px solid var(--ink); border-radius:3px; padding:1px 8px; font-weight:600; font-size:.85rem}
+
+.top{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:6px}
+.tkr{font-weight:600; background:var(--ink); color:var(--sheet); border-radius:3px; padding:1px 8px; font-size:.85rem}
+.balance{margin:10px 0 18px}
+.balance .big{font-family:'Bricolage Grotesque',system-ui,sans-serif; font-weight:800; font-size:2.6rem; line-height:1}
+.statrow{display:flex; gap:18px; flex-wrap:wrap}
+.statrow b{display:block; font-size:1.25rem; font-family:'Bricolage Grotesque',system-ui,sans-serif}
+.dayrow{display:flex; gap:10px; align-items:flex-start; width:100%; text-align:left; font:inherit; color:inherit; background:none; border:0; border-bottom:1.5px solid var(--gridm); padding:12px 2px; cursor:pointer}
+.dayrow .hd{flex:1; min-width:0}
+.dayrow .hd span.t{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.dayrow .res{font-weight:600; white-space:nowrap}
+
+.chart{display:block; width:100%; height:340px}
+.chart.week{height:270px}
+.phead{display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:6px}
+.phead .price{font-family:'Bricolage Grotesque',system-ui,sans-serif; font-weight:800; font-size:2.2rem; line-height:1}
+.clockbar{height:6px; background:var(--grid); border:1.5px solid var(--ink); border-radius:3px; margin-bottom:8px; overflow:hidden}
+.clockbar i{display:block; height:100%; width:0; background:var(--ink)}
+.rsinote{margin:4px 0 10px}
+.explain{background:var(--hlsoft); border:1.5px solid var(--ink); border-radius:4px; padding:10px 12px; margin-bottom:12px; font-size:.95rem}
+.grid4{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px}
+.grid4 b{display:block; font-size:1.05rem}
+.qtyrow{display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:10px 0}
+.qtyrow input{width:84px}
+input[type=text]{font:inherit; font-weight:600; color:var(--ink); background:#fff; border:2px solid var(--ink); border-radius:4px; padding:10px; min-height:46px; width:100%}
+.field{margin-bottom:12px}
+.field label{display:block; font-weight:600; margin-bottom:3px}
+.field .hint{font-size:.85rem; color:var(--muted); margin-top:3px}
+.two{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.msg{font-size:.9rem; color:var(--down); min-height:1.3em; margin:2px 0 8px}
+.sum{background:var(--hlsoft); border:1.5px solid var(--ink); border-radius:4px; padding:10px 12px; margin-bottom:12px; font-size:.95rem}
+.sum div{display:flex; justify-content:space-between; gap:10px}
+.toast{position:fixed; left:50%; bottom:max(18px,env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--ink); color:var(--sheet); padding:10px 16px; border-radius:4px; box-shadow:3px 3px 0 var(--hl); font-weight:600; z-index:10; max-width:90vw; text-align:center}
+.trades{list-style:none; padding:0; margin:8px 0 12px}
+.trades li{padding:6px 0; border-bottom:1.5px solid var(--grid)}
+.lesson{background:var(--hlsoft); border:2px solid var(--ink); border-radius:6px; padding:12px 14px; margin:14px 0}
+.picks{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+.picks .chip{min-height:52px}
+.bigres{font-family:'Bricolage Grotesque',system-ui,sans-serif; font-weight:800; font-size:2rem; line-height:1.05; margin-bottom:4px}
+.back{margin-bottom:10px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important}}
+</style>
+</head>
+<body>
+<main id="app"><p class="muted">Loading…</p></main>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- settings ---------- */
+const DATA_URL = 'data/paper_trader_data.json';
+const KEY = 'paper_trader_v1';
+const TPB = 12;                 // animated ticks inside each bar
+const CALL_MOVE = 1.5;          // % move that counts as "up" or "down" for the news call
+const LIVE_MS = 10 * 60 * 1000; // a full live day at 1x
+const PLAN_MS = 18 * 1000;      // a morning-plan day plays out in about this long
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2 = x => Math.round(x * 100) / 100;
+const money = (n, sign) => {
+  const s = '$' + Math.abs(r2(n)).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  return n < 0 ? '-' + s : (sign && n > 0 ? '+' + s : s);
+};
+const pctTxt = x => { const v = Math.round(x * 10) / 10; return (v > 0 ? '+' : '') + v.toFixed(1) + '%'; };
+const cls = n => n > 0 ? 'up' : n < 0 ? 'down' : '';
+const ymd = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{t.hidden=true;},2400);}
+
+/* ---------- data + saved game ---------- */
+let DATA = null, META = null, DAYS = [], BYID = {}, ORDER = [], START_CASH = 100000, IV = 5, START_MIN = 570;
+let S = null;
+
+function setData(d){
+  if(!d || !Array.isArray(d.days) || !d.days.length) throw new Error('No days in data file');
+  DATA = d; META = d.meta || {};
+  DAYS = d.days; BYID = {}; DAYS.forEach(x => BYID[x.id] = x);
+  START_CASH = META.starting_cash || 100000;
+  IV = META.interval_minutes || 5;
+  const [h, m] = (META.session_start || '09:30').split(':').map(Number);
+  START_MIN = h * 60 + (m || 0);
+  const rnd = mulberry32(hashStr('paper-trader-order'));
+  ORDER = DAYS.map(x => x.id);
+  for(let i = ORDER.length - 1; i > 0; i--){const j = Math.floor(rnd() * (i + 1)); [ORDER[i], ORDER[j]] = [ORDER[j], ORDER[i]];}
+  S = loadState();
+}
+function freshState(){return {cash: START_CASH, played: {}, daily: {last: null, count: 0, streak: 0}, calls: {right: 0, total: 0}};}
+function loadState(){
+  try{const s = JSON.parse(localStorage.getItem(KEY)); if(s && typeof s.cash === 'number' && s.played && s.daily && s.calls) return s;}catch(e){}
+  return freshState();
+}
+function save(){try{localStorage.setItem(KEY, JSON.stringify(S));}catch(e){}}
+
+/* ---------- market math ---------- */
+function rsiSeries(closes, n = 14){
+  const out = new Array(closes.length).fill(null);
+  if(closes.length <= n) return out;
+  const rs = (g, l) => l === 0 ? 100 : 100 - 100 / (1 + g / l);
+  let g = 0, l = 0;
+  for(let i = 1; i <= n; i++){const d = closes[i] - closes[i-1]; if(d >= 0) g += d; else l -= d;}
+  g /= n; l /= n; out[n] = rs(g, l);
+  for(let i = n + 1; i < closes.length; i++){
+    const d = closes[i] - closes[i-1];
+    g = (g * (n - 1) + Math.max(d, 0)) / n;
+    l = (l * (n - 1) + Math.max(-d, 0)) / n;
+    out[i] = rs(g, l);
+  }
+  return out;
+}
+function rsiWords(v){
+  if(v == null) return 'warming up';
+  if(v >= 70) return 'stretched up';
+  if(v <= 30) return 'stretched down';
+  return 'balanced';
+}
+function buildTicks(day){
+  const rnd = mulberry32(hashStr(day.id)), ticks = [];
+  day.bars.forEach(([o, h, l, c]) => {
+    const a = c >= o ? l : h, b = c >= o ? h : l;
+    const i1 = 2 + Math.floor(rnd() * 3), i2 = 6 + Math.floor(rnd() * 4);
+    const wp = [[0, o], [i1, a], [i2, b], [TPB - 1, c]];
+    for(let t = 0; t < TPB; t++){
+      let s = 0; while(s < 2 && t > wp[s + 1][0]) s++;
+      const [t0, p0] = wp[s], [t1, p1] = wp[s + 1], f = (t - t0) / (t1 - t0);
+      let p = p0 + (p1 - p0) * f;
+      if(t !== t0 && t !== t1) p += (rnd() - .5) * (h - l) * .3 * Math.sin(Math.PI * f);
+      ticks.push(r2(Math.min(h, Math.max(l, p))));
+    }
+  });
+  return ticks;
+}
+function clockAt(k){
+  const bar = Math.floor(k / TPB), m = START_MIN + bar * IV + Math.round((k % TPB) / TPB * IV);
+  return fmtMin(m);
+}
+function fmtMin(m){let h = Math.floor(m / 60), mm = m % 60; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + String(mm).padStart(2, '0') + ' ' + ap;}
+function dayName(day, i){
+  if(day.date){const d = new Date(day.date + 'T12:00:00'); return d.toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'});}
+  return 'Demo day ' + (i != null ? i : DAYS.indexOf(day) + 1);
+}
+function simulatePlan(ticks, plan){
+  const ev = []; let st = 'wait';
+  for(let k = 0; k < ticks.length; k++){
+    const p = ticks[k];
+    if(st === 'wait'){
+      if(p <= plan.buy){ev.push({k, type: 'buy', price: k === 0 ? p : plan.buy, qty: plan.shares}); st = 'hold';}
+    }else if(st === 'hold'){
+      if(p >= plan.sell){ev.push({k, type: 'sell', price: plan.sell, qty: plan.shares}); st = 'done'; break;}
+      if(plan.stop && p <= plan.stop){ev.push({k, type: 'stop', price: plan.stop, qty: plan.shares}); st = 'done'; break;}
+    }
+  }
+  if(st === 'hold') ev.push({k: ticks.length - 1, type: 'close', price: ticks[ticks.length - 1], qty: plan.shares});
+  return ev;
+}
+function bestTrade(ticks){
+  let mn = Infinity, mi = 0, best = 0, bi = 0, bj = 0;
+  ticks.forEach((p, k) => {if(p < mn){mn = p; mi = k;} if(p - mn > best){best = p - mn; bi = mi; bj = k;}});
+  return {perShare: r2(best), buyK: bi, sellK: bj};
+}
+
+/* ---------- chart ---------- */
+function niceStep(span, target){
+  const raw = span / target, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+  return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * mag;
+}
+function fitRange(yr, vals, price){
+  let mn = Math.min(...vals), mx = Math.max(...vals);
+  const span = Math.max(mx - mn, price * 0.03);
+  if(!yr){const mid = (mx + mn) / 2; return {lo: mid - span * .65, hi: mid + span * .65};}
+  if(mn < yr.lo) yr.lo = mn - span * .08;
+  if(mx > yr.hi) yr.hi = mx + span * .08;
+  return yr;
+}
+function drawChart(cv, o){
+  const dpr = Math.min(window.devicePixelRatio || 1, 3), W = cv.clientWidth, H = cv.clientHeight;
+  if(!W || !H) return;
+  if(cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)){cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);}
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim();
+  const INK = col('--ink'), MUT = col('--muted'), GR = col('--grid'), GM = col('--gridm'), UP = col('--up'), DN = col('--down'), HL = col('--hl'), HS = col('--hlsoft'), SH = col('--sheet');
+  const FONT = '600 12px "Instrument Sans", system-ui, sans-serif';
+  const padL = 6, padR = 60, padT = 10, axisH = 22, hasR = !!o.rsi;
+  const rsiH = hasR ? Math.round(H * .21) : 0, gap = hasR ? 16 : 0;
+  const pH = H - padT - axisH - rsiH - gap, x0 = padL, x1 = W - padR, sw = (x1 - x0) / o.slots;
+  const {lo, hi} = o.yr;
+  const Y = p => padT + (hi - p) / (hi - lo) * pH, X = i => x0 + (i + .5) * sw;
+  ctx.font = FONT; ctx.textBaseline = 'middle';
+
+  // graph paper: price lines
+  const step = niceStep(hi - lo, 5), minor = step / 5;
+  if(minor * pH / (hi - lo) > 7){
+    ctx.strokeStyle = GR; ctx.lineWidth = 1; ctx.beginPath();
+    for(let p = Math.ceil(lo / minor) * minor; p <= hi; p += minor){const y = Math.round(Y(p)) + .5; ctx.moveTo(x0, y); ctx.lineTo(x1, y);}
+    ctx.stroke();
+  }
+  ctx.strokeStyle = GM; ctx.beginPath(); ctx.fillStyle = MUT; ctx.textAlign = 'left';
+  const decimals = step >= 1 ? 0 : step >= .1 ? 1 : 2;
+  for(let p = Math.ceil(lo / step) * step; p <= hi; p += step){
+    const y = Math.round(Y(p)) + .5; ctx.moveTo(x0, y); ctx.lineTo(x1, y);
+    ctx.fillText('$' + p.toFixed(Math.max(decimals, 0)), x1 + 6, y);
+  }
+  ctx.stroke();
+  // graph paper: time lines
+  (o.vgrid || []).forEach(v => {
+    const x = Math.round(X(v.i) - sw / 2) + .5;
+    ctx.strokeStyle = v.major ? GM : GR; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + pH + gap + rsiH); ctx.stroke();
+  });
+  // frame
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.strokeRect(x0 + .5, padT + .5, x1 - x0 - 1, pH);
+  if(hasR) ctx.strokeRect(x0 + .5, padT + pH + gap + .5, x1 - x0 - 1, rsiH - 1);
+  ctx.lineWidth = 1;
+
+  // reference lines under candles
+  (o.lines || []).forEach(L => {
+    if(L.price < lo || L.price > hi) return;
+    const y = Math.round(Y(L.price)) + .5;
+    ctx.strokeStyle = L.color; ctx.lineWidth = 1.5; ctx.setLineDash(L.dash || [5, 4]);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.setLineDash([]);
+  });
+
+  // candles
+  const bw = Math.max(2, Math.min(sw * .64, 22));
+  o.candles.forEach(([op, h, l, c], i) => {
+    const up = c >= op, color = up ? UP : DN, x = Math.round(X(i)) + .5;
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(x, Y(h)); ctx.lineTo(x, Y(l)); ctx.stroke();
+    const yt = Y(Math.max(op, c)), yb = Y(Math.min(op, c));
+    ctx.fillRect(x - bw / 2, yt, bw, Math.max(1.6, yb - yt));
+  });
+  ctx.lineWidth = 1;
+
+  // right-edge price tags
+  const tag = (price, text, bg, fg) => {
+    if(price < lo || price > hi) return;
+    const y = Y(price), w = padR - 4;
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x1 + 2, y - 10, w, 20, 3) : ctx.rect(x1 + 2, y - 10, w, 20); ctx.fill();
+    ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.fillText(text, x1 + 2 + w / 2, y + .5); ctx.textAlign = 'left';
+  };
+  (o.lines || []).forEach(L => tag(L.price, L.tag, L.color, L.fg || '#fff'));
+  if(o.last != null) tag(o.last, '$' + o.last.toFixed(2), INK, SH);
+
+  // trade flags
+  (o.markers || []).forEach(m => {
+    if(m.price < lo || m.price > hi) return;
+    const x = X(m.slot), y = Y(m.price), isBuy = m.type === 'buy';
+    ctx.fillStyle = isBuy ? INK : (m.type === 'stop' ? DN : HL);
+    ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = isBuy || m.type === 'stop' ? '#fff' : INK; ctx.textAlign = 'center';
+    ctx.fillText(isBuy ? 'B' : m.type === 'stop' ? 'X' : 'S', x, y + 1); ctx.textAlign = 'left';
+  });
+  ctx.lineWidth = 1;
+
+  // ghost slot (the day you are about to trade)
+  if(o.ghost != null){ctx.fillStyle = MUT; ctx.textAlign = 'center'; ctx.fillText(o.ghostText || '?', X(o.ghost), padT + pH / 2); ctx.textAlign = 'left';}
+
+  // RSI panel
+  if(hasR){
+    const ry0 = padT + pH + gap, RY = v => ry0 + (100 - v) / 100 * rsiH;
+    ctx.fillStyle = HS; ctx.fillRect(x0 + 1, ry0 + 1, x1 - x0 - 2, RY(70) - ry0 - 1); ctx.fillRect(x0 + 1, RY(30), x1 - x0 - 2, ry0 + rsiH - RY(30) - 1);
+    ctx.strokeStyle = GM; ctx.setLineDash([3, 3]); ctx.beginPath(); [30, 70].forEach(v => {ctx.moveTo(x0, RY(v)); ctx.lineTo(x1, RY(v));}); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = MUT; ctx.fillText('70', x1 + 6, RY(70)); ctx.fillText('30', x1 + 6, RY(30));
+    ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.fillText('RSI', x0 + 6, ry0 + 11);
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath();
+    let started = false, lastV = null;
+    o.rsi.forEach((v, i) => {if(v == null) return; const x = X(i), y = RY(v); if(!started){ctx.moveTo(x, y); started = true;} else ctx.lineTo(x, y); lastV = v;});
+    ctx.stroke(); ctx.lineWidth = 1;
+    if(lastV != null){const y = RY(lastV); ctx.fillStyle = INK; ctx.beginPath(); ctx.rect(x1 + 2, y - 9, padR - 4, 18); ctx.fill(); ctx.fillStyle = SH; ctx.textAlign = 'center'; ctx.fillText(Math.round(lastV), x1 + 2 + (padR - 4) / 2, y + .5); ctx.textAlign = 'left';}
+  }
+
+  // x labels
+  ctx.fillStyle = MUT; ctx.textBaseline = 'alphabetic';
+  (o.xlabels || []).forEach(v => {ctx.textAlign = v.align || 'center'; ctx.fillText(v.text, v.align === 'left' ? x0 : v.align === 'right' ? x1 : X(v.i), H - 6);});
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+}
+function dayGrid(n){
+  const vgrid = [], xlabels = [];
+  for(let i = 0; i < n; i++){
+    const m = START_MIN + i * IV;
+    if(m % 60 === 0){vgrid.push({i, major: true}); const h = Math.floor(m / 60) % 12 || 12; xlabels.push({i, text: h + (m >= 720 ? ' PM' : ' AM')});}
+    else if(m % 30 === 0) vgrid.push({i, major: false});
+  }
+  return {vgrid, xlabels};
+}
+
+/* ---------- screens ---------- */
+let view = 'home', session = null, G = null, raf = 0, practiceMode = 'plan';
+let redraw = null;
+
+function go(v){stopLoop(); view = v; redraw = null; window.scrollTo(0, 0); VIEWS[v]();}
+function stopLoop(){cancelAnimationFrame(raf); raf = 0; if(G) G.running = false;}
+
+function pickDay(){
+  const left = ORDER.find(id => !S.played[id]);
+  return BYID[left || ORDER[S.daily.count % ORDER.length]];
+}
+function dailyMode(){return S.daily.count % 2 === 0 ? 'plan' : 'live';}
+
+function renderHome(){
+  const pnl = r2(S.cash - START_CASH), n = Object.keys(S.played).length, today = ymd();
+  const done = S.daily.last === today, mode = dailyMode();
+  const live = mode === 'live';
+  const todayCard = done
+    ? `<div class="sheet"><h2>Today's challenge is done</h2>
+       <p class="muted" style="margin-top:8px">Nice work. A new one is waiting tomorrow. You can keep practicing below.</p></div>`
+    : `<div class="sheet"><h2>Today: ${live ? 'Live replay' : 'Morning plan'}</h2>
+       <p style="margin:8px 0 14px">${live
+         ? 'A real day plays out in about 10 minutes. Pause any time to buy or sell.'
+         : 'Read the news, set your buy and sell prices, then watch the day play out.'}</p>
+       <button class="btn primary block" data-act="daily">${live ? 'Start live replay' : 'Start morning plan'}</button></div>`;
+  const list = DAYS.map((d, i) => {
+    const p = S.played[d.id];
+    return `<button class="dayrow" data-act="practice" data-id="${esc(d.id)}">
+      <span class="hd"><span class="tag">${esc(d.tag || 'News')}</span><br><span class="t">${esc(d.headline)}</span></span>
+      <span class="res ${p ? cls(p.pnl) : 'muted'}">${p ? (p.pnl === 0 ? 'Even' : money(p.pnl, true)) : 'New'}</span></button>`;
+  }).join('');
+  app.innerHTML = `
+    <div class="top"><h1>Paper Trader</h1><span class="tkr">${esc(META.symbol || 'RBLX')}</span></div>
+    <div class="balance"><div class="big">${money(S.cash)}</div>
+      <div class="${cls(pnl)}">${pnl === 0 ? 'You are starting with ' + money(START_CASH, false).replace('.00', '') : money(pnl, true) + ' since you started'}</div></div>
+    ${todayCard}
+    <div class="statrow" style="margin:18px 0 4px">
+      <div><b>${n}</b><span class="muted small">days played</span></div>
+      <div><b>${S.calls.right} of ${S.calls.total}</b><span class="muted small">news calls right</span></div>
+      <div><b>${S.daily.streak}</b><span class="muted small">day streak</span></div>
+    </div>
+    <hr>
+    <h2 style="margin-bottom:12px">Practice</h2>
+    <div class="seg" role="group" aria-label="Practice mode">
+      <button data-act="pmode" data-m="live" class="${practiceMode === 'live' ? 'on' : ''}">Live replay</button>
+      <button data-act="pmode" data-m="plan" class="${practiceMode === 'plan' ? 'on' : ''}">Morning plan</button>
+    </div>
+    <button class="btn block" style="margin:12px 0 4px" data-act="random">Play a new day</button>
+    <p class="muted small" style="margin:12px 0 0">Or pick a day:</p>
+    <div>${list}</div>
+    ${META.source === 'demo' ? `<p class="muted small" style="margin-top:18px">These are made-up demo prices. Real prices and news go in <b>${esc(DATA_URL)}</b> in the same format.</p>` : ''}
+    <p style="margin-top:14px"><button class="link small" data-act="reset">Start over with ${money(START_CASH).replace('.00', '')}</button></p>`;
+}
+
+function startSession(day, mode, isDaily){
+  session = {day, mode, isDaily, pick: null, plan: null};
+  go('brief');
+}
+
+function weekData(day){
+  const hist = (day.history || []).slice(-25);
+  if(!hist.length) return null;
+  const closes = hist.map(h => h[3]), rsi = rsiSeries(closes);
+  const show = Math.min(10, hist.length);
+  return {candles: hist.slice(-show), rsi: rsi.slice(-show), show};
+}
+function drawWeek(day){
+  const cv = $('#wk'); if(!cv) return;
+  const w = weekData(day); if(!w) return;
+  const yr = fitRange(null, [...w.candles.flatMap(c => [c[1], c[2]]), day.prev_close], day.prev_close);
+  const vgrid = Array.from({length: w.show + 1}, (_, i) => ({i, major: false}));
+  drawChart(cv, {
+    candles: w.candles, rsi: w.rsi, slots: w.show + 1, yr, ghost: w.show, ghostText: 'today?',
+    vgrid, xlabels: [{i: 0, text: w.show + ' days ago', align: 'left'}, {i: w.show - 1, text: 'yesterday'}],
+    lines: [{price: day.prev_close, tag: '$' + day.prev_close.toFixed(2), color: '#55657a', dash: [2, 4]}]
+  });
+}
+function weekBlock(day){
+  const w = weekData(day);
+  if(!w) return '';
+  const last = w.rsi[w.rsi.length - 1];
+  return `<canvas id="wk" class="chart week" role="img" aria-label="Daily prices for the last ${w.show} days with RSI"></canvas>
+    <p class="rsinote small">Yesterday's RSI: <b>${last == null ? 'n/a' : Math.round(last)}</b>, ${rsiWords(last)}. ${rsiHelpLink()}</p>${rsiExplain()}`;
+}
+function rsiHelpLink(){return `<button class="link" data-act="rsihelp">What's RSI?</button>`;}
+function rsiExplain(){
+  return `<div class="explain small" id="rsiExplain" hidden>RSI runs from 0 to 100 and shows how hard the price has been pushed one way lately. Above 70 means pushed up a lot, so it may cool off. Below 30 means pushed down a lot, so it may bounce. It is a hint, not a promise.</div>`;
+}
+
+function renderBrief(){
+  const d = session.day, picks = [['up', 'Up'], ['down', 'Down'], ['flat', 'Not much']];
+  app.innerHTML = `
+    <button class="link back small" data-act="home">Back</button>
+    <p class="muted small" style="margin:0 0 4px">${esc(dayName(d))}</p>
+    <div class="sheet stack">
+      <div><span class="tag">${esc(d.tag || 'News')}</span></div>
+      <h2>${esc(d.headline)}</h2>
+      <p style="margin:0">${esc(d.body || '')}</p>
+      <p class="muted small" style="margin:0">${esc(META.symbol || 'RBLX')} closed yesterday at <b>${money(d.prev_close)}</b>.</p>
+    </div>
+    <h3 style="margin:20px 0 4px">${esc(d.question || 'Do you think this moves the price today?')}</h3>
+    <p class="muted small">Make your call before you see the chart.</p>
+    <div class="picks" role="group" aria-label="Your call">
+      ${picks.map(([k, t]) => `<button class="chip ${session.pick === k ? 'on' : ''}" data-act="pick" data-k="${k}">${t}</button>`).join('')}
+    </div>
+    <hr>
+    <h3 style="margin-bottom:8px">The last 10 days</h3>
+    ${weekBlock(d)}
+    <button class="btn primary block" style="margin-top:14px" data-act="next" ${session.pick ? '' : 'disabled'}>${session.mode === 'live' ? 'Go to the market' : 'Make my plan'}</button>`;
+  redraw = () => drawWeek(d); redraw();
+}
+
+function renderPlan(){
+  const d = session.day, p = session.plan || {};
+  app.innerHTML = `
+    <button class="link back small" data-act="brief">Back</button>
+    <h2 style="margin-bottom:4px">Morning plan</h2>
+    <p class="muted small">Yesterday closed at <b>${money(d.prev_close)}</b>. You have <b>${money(S.cash)}</b>.</p>
+    ${weekBlock(d)}
+    <div class="two" style="margin-top:12px">
+      <div class="field"><label for="inBuy">Buy price</label><input id="inBuy" type="text" inputmode="decimal" autocomplete="off" placeholder="${d.prev_close.toFixed(2)}" value="${esc(p.buy ?? '')}"><div class="hint">Buys when the price drops to this.</div></div>
+      <div class="field"><label for="inSell">Sell price</label><input id="inSell" type="text" inputmode="decimal" autocomplete="off" placeholder="${(d.prev_close * 1.03).toFixed(2)}" value="${esc(p.sell ?? '')}"><div class="hint">Sells when it climbs to this.</div></div>
+      <div class="field"><label for="inStop">Stop price (optional)</label><input id="inStop" type="text" inputmode="decimal" autocomplete="off" placeholder="${(d.prev_close * .98).toFixed(2)}" value="${esc(p.stop ?? '')}"><div class="hint">Sells if it falls here, to limit your loss.</div></div>
+      <div class="field"><label for="inQty">Shares</label><input id="inQty" type="text" inputmode="numeric" autocomplete="off" placeholder="50" value="${esc(p.shares ?? '')}"><div class="hint"><button class="link" data-act="maxqty">Use the most I can afford</button></div></div>
+    </div>
+    <div class="msg" id="planMsg" role="status"></div>
+    <div class="sum" id="planSum" hidden></div>
+    <p class="muted small">If your buy price is never reached, you do not trade. Anything you still hold at 4:00 PM is sold at the close.</p>
+    <button class="btn primary block" id="runBtn" data-act="run" disabled>Run the day</button>`;
+  redraw = () => drawWeek(d); redraw(); updatePlan();
+}
+function num(id){const v = parseFloat(($(id).value || '').replace(/[$,\s]/g, '')); return isFinite(v) ? v : 0;}
+function readPlan(){return {buy: num('#inBuy'), sell: num('#inSell'), stop: num('#inStop'), shares: Math.floor(num('#inQty'))};}
+function updatePlan(){
+  const p = readPlan(), msg = [], d = session.day;
+  session.plan = {buy: $('#inBuy').value, sell: $('#inSell').value, stop: $('#inStop').value, shares: $('#inQty').value};
+  let ok = p.buy > 0 && p.sell > 0 && p.shares > 0;
+  if(p.buy > 0 && p.sell > 0 && p.sell <= p.buy){msg.push('Your sell price has to be higher than your buy price.'); ok = false;}
+  if(p.stop && p.buy > 0 && p.stop >= p.buy){msg.push('Your stop price has to be lower than your buy price.'); ok = false;}
+  const cost = r2(p.buy * p.shares), maxQ = p.buy > 0 ? Math.floor(S.cash / p.buy) : 0;
+  if(p.buy > 0 && p.shares > 0 && cost > S.cash){msg.push('That costs more than your cash. The most you can buy is ' + maxQ + ' shares.'); ok = false;}
+  $('#planMsg').textContent = msg[0] || '';
+  const sum = $('#planSum');
+  if(p.buy > 0 && p.sell > p.buy && p.shares > 0){
+    const win = r2((p.sell - p.buy) * p.shares), lose = p.stop && p.stop < p.buy ? r2((p.buy - p.stop) * p.shares) : null;
+    const share = Math.round(cost / S.cash * 100);
+    sum.hidden = false;
+    sum.innerHTML = `<div><span>Cost to buy</span><b>${money(cost)} (${share}% of your cash)</b></div>
+      <div><span>If it reaches your sell price</span><b class="up">${money(win, true)}</b></div>
+      ${lose != null ? `<div><span>If it hits your stop</span><b class="down">${money(-lose)}</b></div><div><span>Reward vs. risk</span><b>${(win / lose).toFixed(1)} to 1</b></div>`
+        : `<div><span>No stop set</span><b>Your loss is not limited</b></div>`}
+      ${share > 50 ? `<div><span class="down">That is most of your cash on one idea.</span></div>` : ''}`;
+  }else sum.hidden = true;
+  $('#runBtn').disabled = !ok;
+}
+
+/* ---------- the trading day ---------- */
+function startPlay(auto){
+  const d = session.day, ticks = buildTicks(d);
+  G = {
+    day: d, mode: session.mode, ticks, total: ticks.length, k: 0, bars: d.bars.length,
+    running: false, finished: false, speed: 1, acc: 0, last: 0,
+    barMs: (auto ? PLAN_MS : LIVE_MS) / d.bars.length,
+    startCash: S.cash, cash: S.cash, shares: 0, cost: 0, events: [], plan: null, yr: null,
+    qty: '10', rsiOpen: false, summary: null, orders: [], oid: 0, ord: {side: 'buy', type: 'market', price: ''}
+  };
+  if(auto){
+    const p = readPlanFrom(session.plan);
+    G.plan = p; G.events = simulatePlan(ticks, p);
+    let pnl = 0; const b = G.events.find(e => e.type === 'buy'), s = G.events.find(e => e.type !== 'buy');
+    if(b && s) pnl = r2((s.price - b.price) * p.shares);
+    G.summary = commit(pnl);
+  }
+  go('play');
+}
+function readPlanFrom(sp){const f = v => { const n = parseFloat(String(v || '').replace(/[$,\s]/g, '')); return isFinite(n) ? n : 0; }; return {buy: f(sp.buy), sell: f(sp.sell), stop: f(sp.stop), shares: Math.floor(f(sp.shares))};}
+
+function curPrice(){return G.ticks[G.k];}
+function shownEvents(){return G.events.filter(e => e.k <= G.k);}
+function candlesAt(k){
+  const bar = Math.floor(k / TPB), list = G.day.bars.slice(0, bar);
+  const seg = G.ticks.slice(bar * TPB, k + 1);
+  list.push([seg[0], Math.max(...seg), Math.min(...seg), seg[seg.length - 1]]);
+  return list;
+}
+function rsiAt(candles){
+  const prior = G.day.prior || [], closes = prior.concat(candles.map(c => c[3]));
+  return rsiSeries(closes).slice(prior.length);
+}
+function drawPlay(){
+  const cv = $('#cv'); if(!cv) return;
+  const final = G.finished, candles = final ? G.day.bars.slice() : candlesAt(G.k);
+  const price = curPrice(), d = G.day;
+  const vals = candles.flatMap(c => [c[1], c[2]]).concat([d.prev_close]);
+  const lines = [];
+  if(G.plan){
+    lines.push({price: G.plan.buy, tag: 'Buy', color: '#1b2a41'}, {price: G.plan.sell, tag: 'Sell', color: '#8a7400', fg: '#fff'});
+    vals.push(G.plan.buy, G.plan.sell);
+    if(G.plan.stop){lines.push({price: G.plan.stop, tag: 'Stop', color: '#c2255c'}); vals.push(G.plan.stop);}
+  }
+  if(G.mode === 'live' && G.shares !== 0) lines.push({price: r2(G.cost / G.shares), tag: 'Avg', color: '#12805c', dash: [2, 3]});
+  if(G.mode === 'live' && !final) G.orders.forEach(od => {lines.push({price: od.price, tag: od.side === 'buy' ? 'Buy' : 'Sell', color: od.side === 'buy' ? '#1b2a41' : '#8a7400'}); vals.push(od.price);});
+  lines.push({price: d.prev_close, tag: 'Prev', color: '#55657a', dash: [2, 4]});
+  if(final) G.yr = null;
+  G.yr = fitRange(G.yr, vals, d.prev_close);
+  const grid = dayGrid(G.bars);
+  const markers = (final ? G.events : shownEvents()).map(e => ({slot: Math.floor(e.k / TPB), price: e.price, type: e.type === 'close' ? (e.note === 'cover' ? 'buy' : 'sell') : e.type}));
+  drawChart(cv, {
+    candles, rsi: rsiAt(candles), slots: G.bars, yr: G.yr, last: final ? null : price,
+    lines, markers, vgrid: grid.vgrid, xlabels: grid.xlabels
+  });
+}
+function updateHead(){
+  const d = G.day, p = curPrice(), chg = (p / d.prev_close - 1) * 100, fin = G.finished;
+  setText($('#px'), money(p));
+  const c = $('#chg'); setText(c, pctTxt(chg) + ' vs. yesterday'); c.className = cls(chg);
+  setText($('#clock'), fin ? 'Market closed' : clockAt(G.k));
+  $('#prog').style.width = (G.k / (G.total - 1) * 100) + '%';
+  const rs = rsiAt(candlesAt(G.k)), v = rs[rs.length - 1];
+  setHtml($('#rsiLine'), `RSI <b>${v == null ? 'n/a' : Math.round(v)}</b>, ${rsiWords(v)}. ${rsiHelpLink()}`);
+  updateStats();
+}
+function setText(el, t){if(el && el.textContent !== t) el.textContent = t;}
+function setHtml(el, h){if(el && el._h !== h){el._h = h; el.innerHTML = h;}}
+function posText(){return G.shares > 0 ? G.shares + ' long' : G.shares < 0 ? (-G.shares) + ' short' : '0';}
+function updateStats(){
+  if(!$('#sCash') || G.mode !== 'live' || G.finished) return;
+  const p = curPrice(), open = G.shares ? r2(G.shares * p - G.cost) : 0;
+  setText($('#sCash'), money(G.cash)); setText($('#sPos'), posText());
+  const o = $('#sOpen'); setText(o, G.shares ? money(open, true) : '$0.00'); o.className = cls(open);
+  updateTicket();
+}
+function maxQty(side, p){
+  if(side === 'buy') return G.shares < 0 ? -G.shares : Math.floor(G.cash / p);
+  if(G.shares > 0) return G.shares;
+  return Math.max(0, Math.floor((G.cash + G.shares * p) / p) + G.shares);   // short only up to the value of your cash
+}
+function wantQty(){return G.qty === 'max' ? Infinity : Math.max(0, parseInt(G.qty) || 0);}
+function ticketPrice(){return G.ord.type === 'market' ? curPrice() : (parseFloat(String(G.ord.price).replace(/[$,\s]/g, '')) || 0);}
+function sideWord(side){return side === 'buy' ? (G.shares < 0 ? 'Buy to cover' : 'Buy') : (G.shares > 0 ? 'Sell' : 'Sell short');}
+function hintText(tp, p){
+  const o = G.ord;
+  if(o.type === 'market') return 'Fills right now at the current price.';
+  if(!tp) return 'Type the price you want.';
+  if(o.side === 'buy') return tp >= p ? 'That is at or above the current price, so it fills right now.' : 'Waits until the price drops to ' + money(tp) + '.';
+  return tp <= p ? 'That is at or below the current price, so it fills right now.' : 'Waits until the price climbs to ' + money(tp) + '.';
+}
+function updateTicket(){
+  const btn = $('#placeBtn'); if(!btn) return;
+  const o = G.ord, p = curPrice(), tp = ticketPrice();
+  const q = Math.min(wantQty(), maxQty(o.side, tp || p)), w = sideWord(o.side);
+  let ok = q >= 1, label;
+  if(o.type === 'market') label = w + ' ' + (q || '') + ' at market, ' + money(p);
+  else{ok = ok && tp > 0; label = 'Place order: ' + w.toLowerCase() + ' ' + (q || '') + (tp ? ' at ' + money(tp) : '');}
+  setText(btn, label); btn.disabled = !ok;
+  setText($('#ordHint'), hintText(tp, p));
+}
+function fill(side, q, p){
+  const amt = r2(q * p), opening = side === 'buy' ? G.shares >= 0 : G.shares <= 0;
+  const note = side === 'buy' ? (G.shares < 0 ? 'cover' : '') : (G.shares <= 0 ? 'short' : '');
+  G.cash = r2(G.cash + (side === 'buy' ? -amt : amt));
+  const ns = G.shares + (side === 'buy' ? q : -q);
+  G.cost = opening ? r2(G.cost + (side === 'buy' ? amt : -amt)) : (ns === 0 ? 0 : r2(G.cost * ns / G.shares));
+  G.shares = ns;
+  G.events.push({k: G.k, type: side, price: p, qty: q, note});
+  toast((note === 'short' ? 'Sold short ' : note === 'cover' ? 'Bought to cover ' : side === 'buy' ? 'Bought ' : 'Sold ') + q + ' at ' + money(p));
+}
+function placeOrder(){
+  if(!G || G.finished || G.mode !== 'live') return;
+  const o = G.ord, p = curPrice();
+  if(o.type === 'market'){
+    const q = Math.min(wantQty(), maxQty(o.side, p));
+    if(q < 1){toast('Nothing to ' + sideWord(o.side).toLowerCase() + ' with that'); return;}
+    fill(o.side, q, p);
+  }else{
+    const tp = ticketPrice(), want = wantQty(); if(!(tp > 0)) return;
+    if(o.side === 'buy' ? tp >= p : tp <= p){
+      const q = Math.min(want, maxQty(o.side, p)); if(q < 1){toast('Nothing to ' + sideWord(o.side).toLowerCase() + ' with that'); return;}
+      fill(o.side, q, p);
+    }else{
+      G.orders.push({id: ++G.oid, side: o.side, price: r2(tp), qty: want === Infinity ? 'max' : want});
+      toast('Order placed. Press Resume to let the day run.');
+    }
+  }
+  renderPanel(); updateHead(); drawPlay();
+}
+function checkOrders(){
+  if(!G.orders.length) return false;
+  const p = curPrice(); let hit = false;
+  G.orders = G.orders.filter(od => {
+    if(od.side === 'buy' ? p > od.price : p < od.price) return true;
+    const q = Math.min(od.qty === 'max' ? Infinity : od.qty, maxQty(od.side, od.price));
+    if(q >= 1){fill(od.side, q, od.price); hit = true;} else toast('An order was cancelled: not enough cash or shares');
+    return false;
+  });
+  return hit;
+}
+function planStatus(){
+  const ev = shownEvents(), b = ev.find(e => e.type === 'buy'), s = ev.find(e => e.type !== 'buy');
+  const p = G.plan;
+  if(!b) return `Waiting for the price to drop to your buy price of ${money(p.buy)}.`;
+  if(!s) return `Bought ${p.shares} at ${money(b.price)}. Waiting for ${money(p.sell)}${p.stop ? ' or your stop at ' + money(p.stop) : ''}.`;
+  const how = s.type === 'sell' ? 'Reached your sell price' : s.type === 'stop' ? 'Your stop was hit' : 'Sold at the close';
+  return `${how}. Sold ${p.shares} at ${money(s.price)}.`;
+}
+
+function renderPlay(){
+  const d = G.day, live = G.mode === 'live';
+  app.innerHTML = `
+    <button class="link back small" data-act="leave">${G.finished ? 'Home' : 'Leave'}</button>
+    <div class="phead"><div><span class="tkr">${esc(META.symbol || 'RBLX')}</span> <span class="muted small" id="clock"></span>
+      <div class="price" id="px"></div></div><div class="${''}" id="chg"></div></div>
+    <div class="clockbar"><i id="prog"></i></div>
+    <canvas id="cv" class="chart" role="img" aria-label="Price chart for the day with RSI"></canvas>
+    <p class="rsinote small" id="rsiLine"></p>${rsiExplain()}
+    <div id="panel"></div>`;
+  redraw = () => {drawPlay();};
+  renderPanel(); updateHead(); drawPlay();
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => view === 'play' && drawPlay());
+  if(G.mode === 'plan' && !G.finished && !G.running && G.k === 0) startLoop();
+}
+function renderPanel(){
+  const el = $('#panel'); if(!el) return;
+  const live = G.mode === 'live', d = G.day;
+  if(G.finished){el.innerHTML = resultHtml(); return;}
+  if(!live){
+    el.innerHTML = `<div class="sheet"><p id="planStatus" style="margin:0 0 12px">${esc(planStatus())}</p>
+      <button class="btn block" data-act="skip">Skip to the results</button></div>`;
+    return;
+  }
+  if(G.k === 0 && !G.running && !G.started){
+    const gap = (G.ticks[0] / d.prev_close - 1) * 100;
+    el.innerHTML = `<div class="sheet stack"><p style="margin:0">The stock opens at <b>${money(G.ticks[0])}</b>, ${pctTxt(gap)} from yesterday's close. The day runs in about 10 minutes. Pause any time to trade.</p>
+      <button class="btn primary block" data-act="open">Open the market</button></div>`;
+    return;
+  }
+  const sp = [1, 2, 5, 10], o = G.ord;
+  const pend = G.orders.map(od => `<li class="row between"><span>${od.side === 'buy' ? (G.shares < 0 ? 'Buy to cover' : 'Buy') : (G.shares > 0 ? 'Sell' : 'Sell short')} ${od.qty === 'max' ? 'all you can' : od.qty} at ${money(od.price)}</span><button class="link" data-act="cancel" data-id="${od.id}">Cancel</button></li>`).join('');
+  el.innerHTML = `<div class="sheet">
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn" data-act="toggle" style="min-width:104px">${G.running ? 'Pause' : 'Resume'}</button>
+      <div class="seg" style="flex:1" role="group" aria-label="Speed">${sp.map(s => `<button data-act="speed" data-s="${s}" class="${G.speed === s ? 'on' : ''}">${s}x</button>`).join('')}</div>
+    </div>
+    <div class="grid4"><div><span class="muted small">Cash</span><b id="sCash"></b></div><div><span class="muted small">Position</span><b id="sPos"></b></div><div><span class="muted small">Open gain</span><b id="sOpen"></b></div><div><span class="muted small">Trades</span><b>${G.events.length}</b></div></div>
+    <div class="seg" role="group" aria-label="Buy or sell">
+      <button data-act="side" data-v="buy" class="${o.side === 'buy' ? 'on' : ''}">${G.shares < 0 ? 'Buy to cover' : 'Buy'}</button>
+      <button data-act="side" data-v="sell" class="${o.side === 'sell' ? 'on' : ''}">${G.shares > 0 ? 'Sell' : 'Sell short'}</button>
+    </div>
+    <div class="seg" style="margin-top:8px" role="group" aria-label="Order type">
+      <button data-act="otype" data-v="market" class="${o.type === 'market' ? 'on' : ''}">Market</button>
+      <button data-act="otype" data-v="limit" class="${o.type === 'limit' ? 'on' : ''}">Fixed price</button>
+    </div>
+    ${o.type === 'limit' ? `<div class="field" style="margin-top:10px"><label for="ordPrice">Your price</label><input id="ordPrice" type="text" inputmode="decimal" autocomplete="off" value="${esc(o.price)}"></div>` : ''}
+    <div class="qtyrow" role="group" aria-label="How many shares">
+      ${[10, 50, 100, 500].map(n => `<button class="chip ${String(G.qty) === String(n) ? 'on' : ''}" data-act="qty" data-n="${n}">${n}</button>`).join('')}
+      <button class="chip ${G.qty === 'max' ? 'on' : ''}" data-act="qty" data-n="max">Max</button>
+      <input id="qtyIn" type="text" inputmode="numeric" aria-label="Shares" value="${G.qty === 'max' ? 'Max' : esc(G.qty)}">
+    </div>
+    <p class="muted small" id="ordHint" style="margin:0 0 10px"></p>
+    <button class="btn block ${o.side === 'buy' ? 'buy' : 'sell'}" id="placeBtn" data-act="place"></button>
+    ${pend ? `<p class="small" style="margin:14px 0 0"><b>Waiting orders</b></p><ul class="trades">${pend}</ul>` : ''}
+  </div>`;
+  updateStats();
+}
+
+function startLoop(){
+  if(G.running || G.finished) return;
+  G.running = true; G.started = true; G.last = 0;
+  raf = requestAnimationFrame(frame);
+}
+function frame(t){
+  if(!G || !G.running) return;
+  if(!G.last) G.last = t;
+  const dt = Math.min(t - G.last, 1000); G.last = t;
+  G.acc += dt * G.speed;
+  const per = G.barMs / TPB; let moved = false, filled = false;
+  while(G.acc >= per && G.k < G.total - 1){G.acc -= per; G.k++; moved = true; if(checkOrders()) filled = true;}
+  if(moved){
+    if(filled) renderPanel();
+    updateHead(); drawPlay();
+    const ps = $('#planStatus'); if(ps) setText(ps, planStatus());
+  }
+  if(G.k >= G.total - 1){finishDay(false); return;}
+  raf = requestAnimationFrame(frame);
+}
+
+function finishDay(forced){
+  if(!G || G.finished) return;
+  stopLoop();
+  if(G.mode === 'live'){
+    if(forced){/* leaving early: sell at the current price */}
+    else G.k = G.total - 1;
+    if(G.shares !== 0){
+      const p = curPrice(), q = Math.abs(G.shares);
+      G.cash = r2(G.cash + G.shares * p); G.events.push({k: G.k, type: 'close', price: p, qty: q, note: G.shares < 0 ? 'cover' : ''}); G.shares = 0; G.cost = 0;
+    }
+    G.orders = [];
+    G.summary = commit(r2(G.cash - G.startCash));
+  }else{G.k = G.total - 1;}
+  G.finished = true;
+  if(forced) return;
+  renderPanel(); updateHead(); drawPlay();
+  $('#panel').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+function commit(pnl){
+  const d = G.day, close = G.ticks[G.total - 1], chg = (close / d.prev_close - 1) * 100;
+  const actual = chg >= CALL_MOVE ? 'up' : chg <= -CALL_MOVE ? 'down' : 'flat';
+  const call = session.pick ? {pick: session.pick, actual, ok: session.pick === actual} : null;
+  S.cash = r2(G.startCash + pnl);
+  S.played[d.id] = {mode: G.mode, pnl, date: ymd()};
+  if(call){S.calls.total++; if(call.ok) S.calls.right++;}
+  if(session.isDaily){
+    const today = ymd(), y = new Date(); y.setDate(y.getDate() - 1);
+    S.daily.streak = S.daily.last === ymd(y) ? S.daily.streak + 1 : (S.daily.last === today ? S.daily.streak : 1);
+    S.daily.last = today; S.daily.count++;
+  }
+  save();
+  const open = G.ticks[0], holdQty = Math.floor(G.startCash / open);
+  return {pnl, chg, close, call, hold: r2(holdQty * (close - open)), best: bestTrade(G.ticks), balance: S.cash};
+}
+
+function tradeLines(){
+  const rows = G.events.map(e => {
+    const t = e.type === 'close' ? 'at the close' : 'at ' + clockAt(e.k);
+    if(e.type === 'stop') return `Stop hit: sold ${e.qty} at ${money(e.price)} ${t}`;
+    const w = e.note === 'cover' ? 'Bought to cover' : e.note === 'short' ? 'Sold short' : (e.type === 'buy' ? 'Bought' : 'Sold');
+    return `${w} ${e.qty} at ${money(e.price)} ${t}`;
+  });
+  if(!rows.length){
+    if(G.plan){const low = Math.min(...G.ticks); return `<li>Your buy price of ${money(G.plan.buy)} was never reached. The low was ${money(low)}.</li>`;}
+    return '<li>You did not trade today.</li>';
+  }
+  return rows.map(r => `<li>${esc(r)}</li>`).join('');
+}
+function resultHtml(){
+  const s = G.summary, d = G.day, any = G.events.length > 0;
+  const head = !any ? 'No trades today' : s.pnl > 0 ? 'You made ' + money(s.pnl) : s.pnl < 0 ? 'You lost ' + money(-s.pnl) : 'You broke even';
+  const callTxt = s.call
+    ? `You called <b>${{up: 'up', down: 'down', flat: 'not much'}[s.call.pick]}</b>. The stock closed ${pctTxt(s.chg)}, which counts as <b>${{up: 'up', down: 'down', flat: 'not much'}[s.call.actual]}</b>. ${s.call.ok ? 'You read it right.' : 'Not this time.'}`
+    : `The stock closed ${pctTxt(s.chg)} for the day.`;
+  const lesson = d.lesson ? `<div class="lesson"><h3 style="margin-bottom:6px">What happened</h3><p style="margin:0">${esc(d.lesson)}</p></div>` : '';
+  return `<div class="sheet">
+    <div class="bigres ${cls(any ? s.pnl : 0)}">${esc(head)}</div>
+    <p class="muted" style="margin:0 0 6px">${any ? pctTxt(s.pnl / G.startCash * 100) + ' of your cash. ' : ''}Balance: <b>${money(s.balance)}</b></p>
+    <ul class="trades">${tradeLines()}</ul>
+    <p>${callTxt}</p>
+    <p class="small muted" style="margin:0">If you had put all your cash in at the open and held, you would have ${s.hold >= 0 ? 'made' : 'lost'} <b class="${cls(s.hold)}">${money(Math.abs(s.hold))}</b>.
+    The best possible trade was ${money(s.best.perShare)} a share, buying at ${clockAt(s.best.buyK)} and selling at ${clockAt(s.best.sellK)}. Nobody catches that every time.</p>
+    ${lesson}
+    <div class="stack"><button class="btn primary block" data-act="again">Play a new day</button>
+    <button class="btn block" data-act="home">Home</button></div></div>`;
+}
+
+const VIEWS = {home: renderHome, brief: renderBrief, plan: renderPlan, play: renderPlay};
+
+/* ---------- events ---------- */
+const ACT = {
+  home(){go('home');},
+  brief(){go('brief');},
+  daily(){startSession(pickDay(), dailyMode(), true);},
+  random(){startSession(pickDay(), practiceMode, false);},
+  practice(b){startSession(BYID[b.dataset.id], practiceMode, false);},
+  pmode(b){practiceMode = b.dataset.m; renderHome();},
+  reset(){if(confirm('Start over? Your balance and history will be cleared.')){S = freshState(); save(); renderHome();}},
+  pick(b){session.pick = b.dataset.k; renderBrief();},
+  next(){if(!session.pick) return; if(session.mode === 'live') startPlay(false); else go('plan');},
+  rsihelp(){const e = $('#rsiExplain'); if(e) e.hidden = !e.hidden;},
+  maxqty(){const b = num('#inBuy'); if(b > 0){$('#inQty').value = Math.floor(S.cash / b); updatePlan();} else toast('Enter a buy price first');},
+  run(){const p = readPlan(); if($('#runBtn').disabled) return; startPlay(true);},
+  open(){startLoop(); renderPanel();},
+  toggle(){if(G.running){stopLoop();}else startLoop(); renderPanel(); updateHead();},
+  speed(b){G.speed = +b.dataset.s; renderPanel(); updateHead();},
+  qty(b){G.qty = b.dataset.n === 'max' ? 'max' : b.dataset.n; renderPanel();},
+  side(b){G.ord.side = b.dataset.v; renderPanel();},
+  otype(b){G.ord.type = b.dataset.v; if(G.ord.type === 'limit' && !G.ord.price) G.ord.price = curPrice().toFixed(2); renderPanel();},
+  place(){placeOrder();},
+  cancel(b){G.orders = G.orders.filter(od => String(od.id) !== b.dataset.id); renderPanel(); drawPlay();},
+  skip(){G.acc = 0; G.k = G.total - 1; finishDay(false);},
+  leave(){
+    if(G.finished){go('home'); return;}
+    if(G.mode === 'plan'){go('home'); return;}
+    if(G.started){
+      if(!confirm('Leave now? Anything you hold is closed at the current price and the day counts.')) return;
+      finishDay(true);
+    }
+    go('home');
+  },
+  again(){startSession(pickDay(), session.mode, false);}
+};
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if(b && ACT[b.dataset.act]) ACT[b.dataset.act](b, e);
+});
+app.addEventListener('input', e => {
+  if(e.target.id === 'qtyIn' && G){const v = e.target.value.trim(); G.qty = /^max$/i.test(v) ? 'max' : v.replace(/\D/g, ''); updateTicket(); document.querySelectorAll('.qtyrow .chip').forEach(c => c.classList.toggle('on', String(G.qty) === c.dataset.n));}
+  else if(e.target.id === 'ordPrice' && G){G.ord.price = e.target.value; updateTicket();}
+  else if(['inBuy', 'inSell', 'inStop', 'inQty'].includes(e.target.id)) updatePlan();
+});
+window.addEventListener('resize', () => {if(redraw) redraw();});
+
+/* ---------- start ---------- */
+function boot(d){setData(d); go('home');}
+function loadFailed(err){
+  app.innerHTML = `<h1>Paper Trader</h1>
+    <div class="sheet stack" style="margin-top:14px"><h3>The price data did not load</h3>
+    <p style="margin:0">Looking for <b>${esc(DATA_URL)}</b> next to this page. Pages opened straight from a folder cannot read it. On your site it loads on its own. To play from a folder, choose the file here:</p>
+    <input type="file" id="pick" accept=".json,application/json"><p class="muted small" style="margin:0">${esc(err && err.message || '')}</p></div>`;
+  $('#pick').addEventListener('change', async ev => {
+    try{boot(JSON.parse(await ev.target.files[0].text()));}catch(e){toast('That file is not valid price data');}
+  });
+}
+const emb = document.getElementById('embedded-data');
+if(emb){try{boot(JSON.parse(emb.textContent));}catch(e){loadFailed(e);}}
+else fetch(DATA_URL, {cache: 'no-cache'}).then(r => {if(!r.ok) throw new Error('HTTP ' + r.status); return r.json();}).then(boot).catch(loadFailed);
+})();
+</script>
+</body>
+</html>
